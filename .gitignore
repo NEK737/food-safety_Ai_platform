@@ -1,0 +1,40 @@
+# -----------------------------
+# Python cache & venv
+# -----------------------------
+__pycache__/
+*.pyc
+.venv/
+env/
+*.egg-info/
+
+# -----------------------------
+# Data (ignore raw & processed, keep base dataset if needed)
+# -----------------------------
+data/raw/*
+data/processed/*
+!data/raw/DOHMH_New_York_City_Restaurant_Inspection_Results.csv  # exception: keep base dataset
+
+# -----------------------------
+# Models & Artifacts
+# -----------------------------
+models/
+artifacts/
+plots/
+*.pkl
+*.csv
+*.xlsx
+*.txt
+
+# -----------------------------
+# Jupyter
+# -----------------------------
+.ipynb_checkpoints/
+*.ipynb
+
+# -----------------------------
+# OS/Editor files
+# -----------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

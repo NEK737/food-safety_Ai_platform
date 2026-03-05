@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CIS610 Food Safety App</title>
+    <meta charset="utf-8" />
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+    <style>
+        #map { height: 500px; width: 100%; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Food Safety Risk Prediction</h1>
+
+    <form id="predictForm">
+        <label>Temperature (F): <input type="number" step="0.1" name="temperature" value="72"></label><br>
+        <label>Humidity (%): <input type="number" step="0.1" name="humidity" value="45"></label><br>
+        <label>Air Quality Index: <input type="number" step="0.1" name="air_quality" value="50"></label><br>
+        <label>Surface Score: <input type="number" step="0.1" name="surface_score" value="90"></label><br>
+        <button type="submit">Predict</button>
+    </form>
+
+    <p id="result"></p>
+
+    <h2>Restaurant Risk Map</h2>
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script>
+        // Prediction form handler
+        document.getElementById("predictForm").onsubmit = async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            for (let k in data) data[k] = parseFloat(data[k]);
+
+            const res = await fetch("/predict", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            document.getElementById("result").innerText = "Prediction: " + JSON.stringify(json);
+        };
+
+        // Initialize Leaflet map
+        const map = L.map("map").setView([40.7128, -74.0060], 11); // NYC coords
+
+        // Tile layer
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap contributors"
+        }).addTo(map);
+
+        // Color by risk flag
+        function getColor(risk) {
+            if (risk === "high") return "red";
+            if (risk === "warning") return "orange";
+            return "green"; // normal
+        }
+
+        // Load map data from Flask
+        async function loadMapData() {
+            const res = await fetch("/mapdata");
+            const data = await res.json();
+
+            data.forEach(row => {
+                if (row.Latitude && row.Longitude) {
+                    const marker = L.circleMarker([row.Latitude, row.Longitude], {
+                        radius: 5,
+                        color: getColor(row.Risk_Flag),
+                        fillOpacity: 0.7
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <b>${row.DBA}</b><br>
+                        Cuisine: ${row["CUISINE DESCRIPTION"]}<br>
+                        Grade: ${row.GRADE}<br>
+                        Score: ${row.SCORE}<br>
+                        Risk: <b>${row.Risk_Flag}</b>
+                    `);
+                }
+            });
+        }
+
+        loadMapData();
+    </script>
+</body>
+</html>
